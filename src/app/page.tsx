@@ -1,66 +1,97 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
 
-export default function Home() {
+import { Badge } from "@/components/ui/badge";
+import { buttonClassName } from "@/components/ui/button";
+import {
+  Card,
+  CardBody,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { canAccessAdmin, roleLabel } from "@/lib/role-policy";
+import { getAuthContext } from "@/lib/server/auth-context";
+
+export default async function Home() {
+  const context = await getAuthContext();
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="content-grid">
+      <section className="hero">
+        <h1 className="hero__title">Small Better Auth role/org proof starter.</h1>
+        <p className="hero__lead">
+          This starter intentionally proves one narrow flow only: sign up, create
+          one organization, switch one member role, and enforce admin/member
+          pages from the same role policy source.
+        </p>
+        <div className="cluster">
+          {context ? (
+            <>
+              {context.membership ? (
+                <>
+                  <Badge tone="positive">{roleLabel[context.membership.role]}</Badge>
+                  <Link className={buttonClassName({ variant: "primary" })} href="/members">
+                    Continue demo
+                  </Link>
+                </>
+              ) : (
+                <Link className={buttonClassName({ variant: "primary" })} href="/org/create">
+                  Create organization
+                </Link>
+              )}
+            </>
+          ) : (
+            <Link className={buttonClassName({ variant: "primary" })} href="/sign-up">
+              Start with sign-up
+            </Link>
+          )}
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </section>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Narrow project surface</CardTitle>
+          <CardDescription>
+            The UI intentionally stays constrained to six pages.
+          </CardDescription>
+        </CardHeader>
+        <CardBody>
+          <ul className="content-grid muted">
+            <li>Landing page</li>
+            <li>Sign-up/sign-in page</li>
+            <li>Organization creation page</li>
+            <li>Members page with one role switch control</li>
+            <li>Admin-only page</li>
+            <li>Member page</li>
+          </ul>
+        </CardBody>
+      </Card>
+
+      {context?.membership ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Current enforcement snapshot</CardTitle>
+            <CardDescription>
+              These links are rendered from the same role policy used by server
+              guards.
+            </CardDescription>
+          </CardHeader>
+          <CardBody>
+            <div className="cluster">
+              <Link className={buttonClassName({ variant: "secondary" })} href="/member">
+                Member page
+              </Link>
+              {canAccessAdmin(context.membership.role) ? (
+                <Link className={buttonClassName({ variant: "secondary" })} href="/admin">
+                  Admin page
+                </Link>
+              ) : (
+                <span className="muted">Admin page hidden for member role.</span>
+              )}
+            </div>
+          </CardBody>
+        </Card>
+      ) : null}
     </div>
   );
 }
